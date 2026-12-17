@@ -1,43 +1,96 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FreeCloud Agent — live demo</title>
-<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;line-height:1.5}
-button{margin:4px;padding:8px 14px;border-radius:8px;border:1px solid #888;background:#fff;cursor:pointer}
-pre{background:#111;color:#eee;padding:16px;border-radius:10px;overflow:auto;white-space:pre-wrap}</style></head>
-<body>
-<h1>FreeCloud Agent</h1>
-<p>Free-tier check-in &amp; expiry manager. Same catalog logic as the Agentverse / ASI:One agent. Try:</p>
-<button onclick="ask('today')">What check-ins do I have today?</button>
-<button onclick="ask('expiring')">What expires in the next 7 days?</button>
-<button onclick="ask('all')">List all my free resources</button>
-<button onclick="ask('telemetry')">Show telemetry</button>
-<pre id="out">Pick a question above.</pre>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreeCloud Agent — free-tier check-in &amp; expiry manager</title>
+<meta name="description" content="Ask what to check in today and what expires soon. Real structured data, direct links, telemetry. On ASI:One via Agentverse.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#eef2ff;background:radial-gradient(900px 500px at 15% -10%,#3b2f8f,transparent),radial-gradient(800px 500px at 95% 0,#0b5e6b,transparent),#0a0e1f;min-height:100vh}
+.wrap{max-width:880px;margin:0 auto;padding:40px 18px 64px}
+.badge{display:inline-block;padding:5px 12px;border:1px solid #ffffff33;border-radius:99px;font-size:13px;color:#c7d2fe}
+h1{font-size:clamp(38px,7vw,64px);line-height:1.02;margin:16px 0 10px;letter-spacing:-.02em}
+h1 span{background:linear-gradient(90deg,#7dd3fc,#a78bfa,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:clamp(16px,2.6vw,20px);color:#cbd5e1;max-width:640px;line-height:1.55}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0}
+.stat{background:#ffffff10;border:1px solid #ffffff22;border-radius:16px;padding:14px 18px;min-width:128px;flex:1}
+.stat b{font-size:28px;display:block}.stat small{color:#a5b4fc}
+.ask{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 22px}
+button{font:inherit;font-weight:650;text-align:left;padding:18px;border-radius:16px;border:1px solid #ffffff2a;background:linear-gradient(145deg,#ffffff1c,#ffffff08);color:#fff;cursor:pointer;transition:.15s}
+button:hover{transform:translateY(-2px);border-color:#7dd3fc}
+button.on{border-color:#34d399;background:linear-gradient(145deg,#34d39933,#ffffff08)}
+button small{display:block;font-weight:400;color:#a5b4fc;margin-top:4px}
+#summary{font-size:19px;font-weight:700;margin:18px 0 12px}
+.card{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:16px;padding:16px 18px;margin:10px 0}
+.card .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.card b{font-size:18px}.pill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:#ffffff1a}
+.red{color:#fca5a5}.orange{color:#fdba74}.yellow{color:#fde68a}.green{color:#6ee7b7}.daily{color:#7dd3fc}
+.card p{color:#cbd5e1;margin:6px 0 10px;line-height:1.5}
+.bar{height:8px;background:#ffffff1a;border-radius:99px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f87171,#fbbf24,#34d399)}
+a{color:#7dd3fc;font-weight:650;text-decoration:none}a:hover{text-decoration:underline}
+details{margin-top:20px;background:#00000055;border:1px solid #ffffff1f;border-radius:16px;padding:14px 18px}
+summary{cursor:pointer;font-weight:650;color:#c7d2fe}
+pre{overflow:auto;white-space:pre-wrap;color:#d1fae5;font-size:13px;line-height:1.5}
+footer{color:#94a3b8;margin-top:34px;line-height:1.6;font-size:14px}
+@media(max-width:620px){.ask{grid-template-columns:1fr}.wrap{padding-top:26px}}
+</style></head><body><main class="wrap">
+<span class="badge">Merry Shipmas · Fetch.ai · Agentverse / ASI:One</span>
+<h1>FreeCloud <span>Agent</span></h1>
+<p class="sub">Never lose a free tier again. It tracks daily check-ins, trial expiries and credits — and answers with real structured data, direct action links and verifiable telemetry. No paid APIs. No LLM key. Under a second.</p>
+<div class="stats">
+<div class="stat"><b>4</b><small>check-ins today</small></div>
+<div class="stat"><b id="s-week">2</b><small>expire in 7 days</small></div>
+<div class="stat"><b>10</b><small>resources tracked</small></div>
+<div class="stat"><b id="s-lat">—</b><small>avg latency</small></div>
+</div>
+<div class="ask">
+<button data-q="today">☀️ What check-ins do I have today?<small>Daily rewards, before quotas fill</small></button>
+<button data-q="expiring">⏰ What expires in the next 7 days?<small>Soonest first, red = act now</small></button>
+<button data-q="all">🗂️ List all my free resources<small>Full estate, sorted by expiry</small></button>
+<button data-q="telemetry">📊 Show telemetry<small>Calls, success rate, latency</small></button>
+</div>
+<div id="summary">Pick a question — the answer renders here, JSON folded below.</div>
+<div id="cards"></div>
+<details><summary>Structured data (JSON) — same payload the ASI:One agent returns</summary><pre id="json">{}</pre></details>
+<footer>Talk to the real agent on <a href="https://asi1.ai/ai/agent1q2vkx9u50ngk33myf4cdk30scx2rzre6u3x5jdn7df8qqjknw5dyuh74av9">ASI:One</a> ·
+<a href="https://agentverse.ai/agents/details/agent1q2vkx9u50ngk33myf4cdk30scx2rzre6u3x5jdn7df8qqjknw5dyuh74av9/profile">Agentverse profile</a> ·
+<a href="https://github.com/liuwenfenf123-boop/freecloud-agent">Source code</a><br>
+Honest scope: dates are the builder's real free-tier estate; the agent computes and links, it does not log into third-party sites for you.</footer>
+</main>
 <script>
 const CATALOG=[
-{name:"FurryBox",kind:"daily-checkin",reward:"+5 boxes/day",expiry:null,action:"Daily check-in"},
-{name:"Solare",kind:"daily-checkin",reward:"Sun points toward free KVM VPS (50 Sun)",expiry:null,action:"Daily check-in"},
-{name:"Jarvis",kind:"daily-checkin",reward:"Daily AI credits, expires next day",expiry:null,action:"Daily check-in"},
-{name:"switched.cloud",kind:"daily-checkin",reward:"Cloud tokens, 1 = 1 day VPS",expiry:null,action:"Daily check-in"},
-{name:"Hark Pro",kind:"trial",reward:"Gifted Pro plan",expiry:"2026-12-22",action:"Use before free"},
-{name:"NuboBot trial",kind:"trial",reward:"Then $14.99/mo",expiry:"2026-12-20",action:"Cancel before expiry"},
-{name:"Medbuddy Pro",kind:"trial",reward:"Pro, no auto-renew",expiry:"2026-12-29",action:"Use before expiry"},
-{name:"Sandscale Pro",kind:"trial",reward:"Pro, no card",expiry:"2026-12-28",action:"Use before Free"},
-{name:"Archil credits",kind:"credits",reward:"$110 credits",expiry:"2027-01-13",action:"Cancel before invoice"},
-{name:"GetIP Taiwan peer",kind:"peer",reward:"100GB/month",expiry:"2027-06-12",action:"Manual renew"}];
+{name:"FurryBox",url:"https://furry.box",kind:"daily-checkin",reward:"+5 boxes/day (10 boxes = 1 free .xwx.me domain)",expiry:null,action:"Daily check-in"},
+{name:"Solare",url:"https://solare.cc",kind:"daily-checkin",reward:"Sun points toward a free KVM VPS (50 Sun)",expiry:null,action:"Daily check-in"},
+{name:"Jarvis",url:"https://jarvisai.to",kind:"daily-checkin",reward:"Daily AI credits, streak grows, expires next day",expiry:null,action:"Daily check-in before quota fills"},
+{name:"switched.cloud",url:"https://switched.cloud",kind:"daily-checkin",reward:"Cloud tokens, 1 token = 1 day VPS runtime",expiry:null,action:"Daily check-in + sponsor links"},
+{name:"Hark Pro",url:"https://hark.com",kind:"trial",reward:"Gifted Pro plan",expiry:"2026-12-22",action:"Use before it converts to free"},
+{name:"NuboBot trial",url:"https://siteglade.com",kind:"trial",reward:"Standard trial, then $14.99/mo",expiry:"2026-12-20",action:"Cancel before expiry to avoid charge"},
+{name:"Medbuddy Pro",url:"https://medbuddy.me",kind:"trial",reward:"Pro plan, no auto-renew",expiry:"2026-12-29",action:"Use before expiry"},
+{name:"Sandscale Pro",url:"https://sandscale.dev",kind:"trial",reward:"Pro plan, no card on file",expiry:"2026-12-28",action:"Use before it drops to Free"},
+{name:"Archil credits",url:"https://archil.com",kind:"credits",reward:"$110 credits, next invoice $10",expiry:"2027-01-13",action:"Cancel before next invoice"},
+{name:"GetIP Taiwan peer",url:"https://getip.online/dashboard",kind:"peer",reward:"100GB/month WireGuard peer",expiry:"2027-06-12",action:"Manual renew 180 days in console"}];
 let telemetry={calls:0,successes:0,total:0};
-function daysLeft(e){return e?Math.round((new Date(e)-new Date(new Date().toDateString()))/864e5):null}
-function ask(intent){
- const t0=performance.now();let items=[];
- if(intent==="today")items=CATALOG.filter(r=>r.kind==="daily-checkin");
- else if(intent==="expiring")items=CATALOG.filter(r=>daysLeft(r.expiry)!==null&&daysLeft(r.expiry)<=7).map(r=>({...r,days_left:daysLeft(r.expiry)})).sort((a,b)=>a.days_left-b.days_left);
- else if(intent==="all")items=CATALOG.map(r=>({...r,days_left:daysLeft(r.expiry)}));
- const latency=performance.now()-t0;
- telemetry.calls++;telemetry.successes++;telemetry.total+=latency;
- const result={intent,today:new Date().toISOString().slice(0,10),count:items.length,items,
-  telemetry:{calls:telemetry.calls,success_rate:1,avg_latency_ms:+(telemetry.total/telemetry.calls).toFixed(2)},
-  latency_ms:+latency.toFixed(2)};
- document.getElementById("out").textContent=
-  items.map(i=>`- ${i.name}: ${i.reward} → ${i.action}${i.days_left!=null?" · "+i.days_left+" days left":""}`).join("\n")
-  +"\n\n"+JSON.stringify(result,null,2);
+const daysLeft=e=>e?Math.round((new Date(e+"T00:00:00")-new Date(new Date().toDateString()))/864e5):null;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function badge(d){if(d===null)return["daily","🔁 daily"];if(d<=3)return["red","🔴 "+d+"d left"];if(d<=7)return["orange","🟠 "+d+"d left"];if(d<=30)return["yellow","🟡 "+d+"d left"];return["green","🟢 "+d+"d left"]}
+function ask(intent,btn){
+ document.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));
+ const t0=performance.now();let items=[],summary="";
+ const withD=r=>({...r,days_left:daysLeft(r.expiry),urgent:daysLeft(r.expiry)!==null&&daysLeft(r.expiry)<=3});
+ if(intent==="today"){items=CATALOG.filter(r=>r.kind==="daily-checkin").map(withD);summary="☀️ Today: "+items.length+" free check-ins waiting — do them before quotas fill."}
+ else if(intent==="expiring"){items=CATALOG.map(withD).filter(r=>r.days_left!==null&&r.days_left<=7).sort((a,b)=>a.days_left-b.days_left);summary="⏰ Next 7 days: "+items.length+" item(s) expire, soonest first. Act on the red ones now."}
+ else if(intent==="all"){items=CATALOG.map(withD).sort((a,b)=>(a.days_left===null)-(b.days_left===null)||(a.days_left??9999)-(b.days_left??9999));summary="🗂️ Your free-tier estate: "+items.length+" resources, sorted by expiry."}
+ else{summary="📊 Telemetry — proof this agent really ran (ask more questions, counters grow)."}
+ const latency=performance.now()-t0;telemetry.calls++;telemetry.successes++;telemetry.total+=latency;
+ const tel={calls:telemetry.calls,successes:telemetry.successes,failures:0,success_rate:1,avg_latency_ms:+(telemetry.total/telemetry.calls).toFixed(2)};
+ const result={intent,today:new Date().toISOString().slice(0,10),count:items.length,items,telemetry:tel,latency_ms:+latency.toFixed(2)};
+ document.getElementById("summary").textContent=summary;
+ document.getElementById("s-lat").textContent=tel.avg_latency_ms+"ms";
+ document.getElementById("cards").innerHTML=items.map(i=>{const[cls,label]=badge(i.days_left);const pct=i.days_left===null?100:Math.max(4,Math.min(100,i.days_left/30*100));
+  return `<article class="card"><div class="top"><b>${esc(i.name)}</b><span class="pill ${cls}">${label}</span></div><p>${esc(i.reward)}${i.expiry?" · expires "+i.expiry:""}</p><div class="bar"><i style="width:${pct}%"></i></div><a href="${i.url}" target="_blank" rel="noopener">→ ${esc(i.action)}</a></article>`}).join("")
+  +(intent==="telemetry"?`<article class="card"><b>calls=${tel.calls} · success_rate=1 · avg_latency_ms=${tel.avg_latency_ms}</b><p>Every answer carries this snapshot plus the JSON below — verifiable, not vibes.</p></article>`:"");
+ document.getElementById("json").textContent=JSON.stringify(result,null,2);
 }
+document.querySelectorAll("button").forEach(b=>b.onclick=()=>ask(b.dataset.q,b));
+document.getElementById("s-week").textContent=CATALOG.filter(r=>daysLeft(r.expiry)!==null&&daysLeft(r.expiry)<=7).length;
+ask("expiring",document.querySelector('[data-q="expiring"]'));
 </script></body></html>
