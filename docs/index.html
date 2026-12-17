@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreeCloud Agent — live demo</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;line-height:1.5}
+button{margin:4px;padding:8px 14px;border-radius:8px;border:1px solid #888;background:#fff;cursor:pointer}
+pre{background:#111;color:#eee;padding:16px;border-radius:10px;overflow:auto;white-space:pre-wrap}</style></head>
+<body>
+<h1>FreeCloud Agent</h1>
+<p>Free-tier check-in &amp; expiry manager. Same catalog logic as the Agentverse / ASI:One agent. Try:</p>
+<button onclick="ask('today')">What check-ins do I have today?</button>
+<button onclick="ask('expiring')">What expires in the next 7 days?</button>
+<button onclick="ask('all')">List all my free resources</button>
+<button onclick="ask('telemetry')">Show telemetry</button>
+<pre id="out">Pick a question above.</pre>
+<script>
+const CATALOG=[
+{name:"FurryBox",kind:"daily-checkin",reward:"+5 boxes/day",expiry:null,action:"Daily check-in"},
+{name:"Solare",kind:"daily-checkin",reward:"Sun points toward free KVM VPS (50 Sun)",expiry:null,action:"Daily check-in"},
+{name:"Jarvis",kind:"daily-checkin",reward:"Daily AI credits, expires next day",expiry:null,action:"Daily check-in"},
+{name:"switched.cloud",kind:"daily-checkin",reward:"Cloud tokens, 1 = 1 day VPS",expiry:null,action:"Daily check-in"},
+{name:"Hark Pro",kind:"trial",reward:"Gifted Pro plan",expiry:"2026-12-22",action:"Use before free"},
+{name:"NuboBot trial",kind:"trial",reward:"Then $14.99/mo",expiry:"2026-12-20",action:"Cancel before expiry"},
+{name:"Medbuddy Pro",kind:"trial",reward:"Pro, no auto-renew",expiry:"2026-12-29",action:"Use before expiry"},
+{name:"Sandscale Pro",kind:"trial",reward:"Pro, no card",expiry:"2026-12-28",action:"Use before Free"},
+{name:"Archil credits",kind:"credits",reward:"$110 credits",expiry:"2027-01-13",action:"Cancel before invoice"},
+{name:"GetIP Taiwan peer",kind:"peer",reward:"100GB/month",expiry:"2027-06-12",action:"Manual renew"}];
+let telemetry={calls:0,successes:0,total:0};
+function daysLeft(e){return e?Math.round((new Date(e)-new Date(new Date().toDateString()))/864e5):null}
+function ask(intent){
+ const t0=performance.now();let items=[];
+ if(intent==="today")items=CATALOG.filter(r=>r.kind==="daily-checkin");
+ else if(intent==="expiring")items=CATALOG.filter(r=>daysLeft(r.expiry)!==null&&daysLeft(r.expiry)<=7).map(r=>({...r,days_left:daysLeft(r.expiry)})).sort((a,b)=>a.days_left-b.days_left);
+ else if(intent==="all")items=CATALOG.map(r=>({...r,days_left:daysLeft(r.expiry)}));
+ const latency=performance.now()-t0;
+ telemetry.calls++;telemetry.successes++;telemetry.total+=latency;
+ const result={intent,today:new Date().toISOString().slice(0,10),count:items.length,items,
+  telemetry:{calls:telemetry.calls,success_rate:1,avg_latency_ms:+(telemetry.total/telemetry.calls).toFixed(2)},
+  latency_ms:+latency.toFixed(2)};
+ document.getElementById("out").textContent=
+  items.map(i=>`- ${i.name}: ${i.reward} → ${i.action}${i.days_left!=null?" · "+i.days_left+" days left":""}`).join("\n")
+  +"\n\n"+JSON.stringify(result,null,2);
+}
+</script></body></html>
