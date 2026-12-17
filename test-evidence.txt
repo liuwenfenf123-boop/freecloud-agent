@@ -1,0 +1,63 @@
+FreeCloud Agent · 2026-12-17 · intent=today_checkins
+- FurryBox: +5 boxes/day (10 boxes = 1 free .xwx.me domain) → Daily check-in
+- Solare: Sun points toward a free KVM VPS (50 Sun) → Daily check-in
+- Jarvis: Daily AI credits, streak grows, expires next day → Daily check-in before quota fills
+- switched.cloud: Cloud tokens, 1 token = 1 day VPS runtime → Daily check-in + sponsor links
+Telemetry: calls=1 success_rate=1.0 avg_latency_ms=0.04
+```json
+{
+  "intent": "today_checkins",
+  "today": "2026-12-17",
+  "count": 4,
+  "items": [
+    {
+      "name": "FurryBox",
+      "kind": "daily-checkin",
+  
+---
+FreeCloud Agent · 2026-12-17 · intent=expiring
+- NuboBot trial: Standard trial, then $14.99/mo → Cancel before expiry to avoid charge · 3 days left
+- Hark Pro: Gifted Pro plan → Use before it converts to free · 5 days left
+Telemetry: calls=2 success_rate=1.0 avg_latency_ms=0.03
+```json
+{
+  "intent": "expiring",
+  "window_days": 7,
+  "today": "2026-12-17",
+  "count": 2,
+  "items": [
+    {
+      "name": "NuboBot trial",
+      "kind": "trial",
+      "reward": "Standard trial, then $14.99/mo",
+      "expiry": "2026-12-20",
+      "action": "Cancel before expiry to avoid charge",
+      "days_left": 
+---
+FreeCloud Agent · 2026-12-17 · intent=telemetry
+Telemetry: calls=3 success_rate=1.0 avg_latency_ms=0.03
+```json
+{
+  "intent": "telemetry",
+  "today": "2026-12-17",
+  "telemetry": {
+    "calls": 3,
+    "successes": 3,
+    "failures": 0,
+    "success_rate": 1.0,
+    "avg_latency_ms": 0.03
+  },
+  "latency_ms": 0.01
+}
+```
+---
+E1217 02:05:00.395872   15426 http_connect_client_handshaker.cc:114] HTTP proxy handshake with ipv6:%5Bfd8b:4f84:7d32:99::1%5D:3128 failed: UNAVAILABLE: recvmsg:Connection reset by peer (104)
+=== Source Location Trace: === 
+src/core/lib/event_engine/posix_engine/posix_endpoint.cc:375
+
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+  File "/home/hatch/workspace/freecloud-agent/hosted_agent.py", line 7
+    from __future__ import annotations
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: from __future__ imports must occur at the beginning of the file
