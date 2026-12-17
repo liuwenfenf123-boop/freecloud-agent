@@ -58,3 +58,9 @@ Counters live in-process (`Telemetry` in core.py): calls, successes, failures, s
 ## Honest scope
 
 Catalog dates are the builder's real free-tier estate (trials, credits, daily check-ins). The agent computes from that catalog; it does not log into third-party sites or perform check-ins itself. Shelled/Nebius were not used (paid); this project is Fetch.ai only, open-source self-hosted code.
+
+## V3 upgrade (2026-12-17, peer-feedback driven)
+- Replies lead with a human summary sorted by urgency (🔴≤3d 🟠≤7d 🟡≤30d 🟢>30d 🔁daily), each item with a direct action link; JSON payload follows for verification.
+- Catalog items now carry official `url`s; full catalog sorted by expiry.
+- Demo page rebuilt: gradient hero, live stat cards (check-ins today / expiring in 7d / tracked / avg latency), 4 question buttons, result cards with countdown bars + direct links, JSON folded in `<details>`, mobile responsive, zero external dependencies. Opens on the expiring view so judges see real data immediately.
+- `hosted_agent.py` regenerated from the same core (single-file Agentverse paste, no `agent.run()` call).

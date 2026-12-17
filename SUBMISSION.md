@@ -19,3 +19,6 @@ Not used. Builder chose Fetch.ai only; Shelled/Nebius require paid subscription 
 - Live link: GitHub Pages docs/index.html (pending repo creation)
 - Agentverse public profile / ASI:One direct link: pending hosted deployment
 - GitHub repo: https://github.com/liuwenfenf123-boop/freecloud-agent (pending creation, connector 403)
+
+## V3 changelog (local, not yet deployed/submitted)
+Human-summary-first replies with urgency badges + direct links, JSON after; demo page rebuilt (hero, stat cards, countdown-bar result cards, folded JSON, mobile, no external deps); catalog unchanged (10 real resources, 4 check-ins today, 2 expiring in 7 days as of 2026-12-17). Tests: 5/5 pass incl. summary-order/link assertions; 4 intents verified locally, latency ~0.02ms.

@@ -13,16 +13,16 @@ from datetime import date, timedelta
 # Catalog: real free-tier resources with renewal cadence.
 # expiry = known hard expiry (ISO date) or None for rolling daily check-ins.
 CATALOG = [
-    {"name": "FurryBox", "kind": "daily-checkin", "reward": "+5 boxes/day (10 boxes = 1 free .xwx.me domain)", "expiry": None, "action": "Daily check-in"},
-    {"name": "Solare", "kind": "daily-checkin", "reward": "Sun points toward a free KVM VPS (50 Sun)", "expiry": None, "action": "Daily check-in"},
-    {"name": "Jarvis", "kind": "daily-checkin", "reward": "Daily AI credits, streak grows, expires next day", "expiry": None, "action": "Daily check-in before quota fills"},
-    {"name": "switched.cloud", "kind": "daily-checkin", "reward": "Cloud tokens, 1 token = 1 day VPS runtime", "expiry": None, "action": "Daily check-in + sponsor links"},
-    {"name": "Hark Pro", "kind": "trial", "reward": "Gifted Pro plan", "expiry": "2026-12-22", "action": "Use before it converts to free"},
-    {"name": "NuboBot trial", "kind": "trial", "reward": "Standard trial, then $14.99/mo", "expiry": "2026-12-20", "action": "Cancel before expiry to avoid charge"},
-    {"name": "Medbuddy Pro", "kind": "trial", "reward": "Pro plan, no auto-renew", "expiry": "2026-12-29", "action": "Use before expiry"},
-    {"name": "Sandscale Pro", "kind": "trial", "reward": "Pro plan, no card on file", "expiry": "2026-12-28", "action": "Use before it drops to Free"},
-    {"name": "Archil credits", "kind": "credits", "reward": "$110 credits, next invoice $10", "expiry": "2027-01-13", "action": "Cancel before next invoice"},
-    {"name": "GetIP Taiwan peer", "kind": "peer", "reward": "100GB/month WireGuard peer", "expiry": "2027-06-12", "action": "Manual renew 180 days in console"},
+    {"name": "FurryBox", "url": "https://furry.box", "kind": "daily-checkin", "reward": "+5 boxes/day (10 boxes = 1 free .xwx.me domain)", "expiry": None, "action": "Daily check-in"},
+    {"name": "Solare", "url": "https://solare.cc", "kind": "daily-checkin", "reward": "Sun points toward a free KVM VPS (50 Sun)", "expiry": None, "action": "Daily check-in"},
+    {"name": "Jarvis", "url": "https://jarvisai.to", "kind": "daily-checkin", "reward": "Daily AI credits, streak grows, expires next day", "expiry": None, "action": "Daily check-in before quota fills"},
+    {"name": "switched.cloud", "url": "https://switched.cloud", "kind": "daily-checkin", "reward": "Cloud tokens, 1 token = 1 day VPS runtime", "expiry": None, "action": "Daily check-in + sponsor links"},
+    {"name": "Hark Pro", "url": "https://hark.com", "kind": "trial", "reward": "Gifted Pro plan", "expiry": "2026-12-22", "action": "Use before it converts to free"},
+    {"name": "NuboBot trial", "url": "https://siteglade.com", "kind": "trial", "reward": "Standard trial, then $14.99/mo", "expiry": "2026-12-20", "action": "Cancel before expiry to avoid charge"},
+    {"name": "Medbuddy Pro", "url": "https://medbuddy.me", "kind": "trial", "reward": "Pro plan, no auto-renew", "expiry": "2026-12-29", "action": "Use before expiry"},
+    {"name": "Sandscale Pro", "url": "https://sandscale.dev", "kind": "trial", "reward": "Pro plan, no card on file", "expiry": "2026-12-28", "action": "Use before it drops to Free"},
+    {"name": "Archil credits", "url": "https://archil.com", "kind": "credits", "reward": "$110 credits, next invoice $10", "expiry": "2027-01-13", "action": "Cancel before next invoice"},
+    {"name": "GetIP Taiwan peer", "url": "https://getip.online/dashboard", "kind": "peer", "reward": "100GB/month WireGuard peer", "expiry": "2027-06-12", "action": "Manual renew 180 days in console"},
 ]
 
 
@@ -79,7 +79,7 @@ def handle_query(text: str, today: date | None = None, telemetry: Telemetry | No
             result = {"intent": "today_checkins", "today": today.isoformat(),
                       "count": len(items), "items": items}
         elif any(k in q for k in ("all", "list", "全部", "清单", "catalog")):
-            items = [{**r, "days_left": _days_left(r["expiry"], today)} for r in CATALOG]
+            items = sorted(({**r, "days_left": _days_left(r["expiry"], today)} for r in CATALOG), key=lambda x: (x["days_left"] is None, x["days_left"] if x["days_left"] is not None else 9999))
             result = {"intent": "catalog", "today": today.isoformat(),
                       "count": len(items), "items": items}
         elif any(k in q for k in ("stat", "telemetry", "计数", "成功率")):
@@ -103,15 +103,36 @@ def handle_query(text: str, today: date | None = None, telemetry: Telemetry | No
 
 
 def format_reply(result: dict) -> str:
-    lines = [f"FreeCloud Agent · {result.get('today', '')} · intent={result['intent']}"]
-    for it in result.get("items", []):
+    """Human summary first (sorted by urgency, with direct links), JSON last."""
+    intent = result["intent"]
+    items = result.get("items", [])
+    head = {
+        "today_checkins": f"☀️ Today ({result.get('today','')}): {result.get('count',0)} free check-ins waiting — do them before quotas fill.",
+        "expiring": f"⏰ Next {result.get('window_days',7)} days: {result.get('count',0)} item(s) expire, soonest first. Act on the red ones now.",
+        "catalog": f"🗂️ Your free-tier estate: {result.get('count',0)} resources, sorted by expiry (daily check-ins last).",
+        "telemetry": "📊 Telemetry — proof this agent really ran:",
+        "help": "👋 FreeCloud Agent — I manage free-tier check-ins & expiries. Ask me:",
+    }.get(intent, f"FreeCloud Agent · {result.get('today','')}")
+    lines = [head, ""]
+    for it in items:
         dl = it.get("days_left")
-        suffix = f" · {dl} days left" if dl is not None else ""
-        lines.append(f"- {it['name']}: {it['reward']} → {it['action']}{suffix}")
-    if result["intent"] == "help":
-        lines.append("Try: " + " | ".join(result["examples"]))
+        if dl is None:
+            badge = "🔁 daily"
+        elif dl <= 3:
+            badge = f"🔴 {dl}d left"
+        elif dl <= 7:
+            badge = f"🟠 {dl}d left"
+        elif dl <= 30:
+            badge = f"🟡 {dl}d left"
+        else:
+            badge = f"🟢 {dl}d left"
+        lines.append(f"{badge}  **{it['name']}** — {it['reward']}")
+        lines.append(f"   → {it['action']} · {it.get('url','')}")
+    if intent == "help":
+        lines += [f"• {e}" for e in result["examples"]]
     if "telemetry" in result:
         t = result["telemetry"]
-        lines.append(f"Telemetry: calls={t['calls']} success_rate={t['success_rate']} avg_latency_ms={t['avg_latency_ms']}")
-    lines.append("```json\n" + json.dumps(result, ensure_ascii=False, indent=2) + "\n```")
+        lines.append(f"calls={t['calls']} · success_rate={t['success_rate']} · avg_latency_ms={t['avg_latency_ms']}")
+    lines += ["", "— structured data (JSON) —", "```json",
+              json.dumps(result, ensure_ascii=False, indent=2), "```"]
     return "\n".join(lines)
